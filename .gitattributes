@@ -1,0 +1,2 @@
+# Use LF on every platform, so source spans and packages stay consistent.
+* text=auto eol=lf

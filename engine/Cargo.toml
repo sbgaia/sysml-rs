@@ -1,0 +1,27 @@
+[package]
+name = "sysml-rs-engine"
+description = "Load, query, edit and check SysML v2 and KerML models"
+version.workspace = true
+edition.workspace = true
+rust-version.workspace = true
+license.workspace = true
+repository.workspace = true
+keywords.workspace = true
+
+[lib]
+name = "sysml_engine"
+
+[dependencies]
+sysml-syntax.workspace = true
+sysml-json.workspace = true
+uuid = { version = "1.29.3", default-features = false }
+sysml-semantics.workspace = true
+sysml-validation.workspace = true
+sysml-evaluation.workspace = true
+
+[target.'cfg(unix)'.dependencies]
+rustix = { version = "1.1.6", features = ["fs", "process"] }
+sha2 = "0.10.9"
+
+[build-dependencies]
+sha2 = "0.10.9"

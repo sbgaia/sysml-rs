@@ -1,0 +1,227 @@
+name: CI
+
+on:
+  push:
+    branches: ['**']
+  pull_request:
+  workflow_call:
+    inputs:
+      release:
+        type: boolean
+        default: false
+
+permissions:
+  contents: read
+
+concurrency:
+  group: checks-${{ github.event_name }}-${{ github.ref }}
+  cancel-in-progress: ${{ github.event_name == 'pull_request' }}
+
+env:
+  CARGO_TERM_COLOR: always
+  PYTHONUTF8: "1"
+
+defaults:
+  run:
+    # Git Bash runs the same commands on Windows and stops at the first failure.
+    shell: bash
+
+jobs:
+  rust:
+    name: Rust ${{ matrix.toolchain }}
+    runs-on: ubuntu-latest
+    timeout-minutes: 45
+    strategy:
+      fail-fast: false
+      matrix:
+        # The first entry is the minimum supported version.
+        toolchain: ["1.95.0", stable]
+    steps:
+      - uses: actions/checkout@3d3c42e5aac5ba805825da76410c181273ba90b1 # v7.0.1
+        with:
+          persist-credentials: false
+      # Clippy also checks the Python bindings, which need an interpreter.
+      - uses: actions/setup-python@6d4fd22b20465ccc0f7354476588e8df7c9ca0e0 # v7.1.0
+        with:
+          python-version: "3.13"
+      - name: Install Rust
+        run: |
+          rustup toolchain install ${{ matrix.toolchain }} --profile minimal --component rustfmt,clippy --no-self-update
+          rustup default ${{ matrix.toolchain }}
+      - name: Run Rust tests and documentation examples
+        run: cargo test --locked
+      - name: Check references after a rename and JSON round trip
+        run: cargo run --locked -p sysml-rs --example rename
+      - name: Parse SysML files with the CLI
+        run: cargo run --locked -p sysml-rs-cli -- syntax sysml examples/catalog.sysml examples/drone.sysml
+      - name: Check formatting
+        if: matrix.toolchain == 'stable'
+        run: cargo fmt --all -- --check
+      - name: Run Clippy
+        if: matrix.toolchain == 'stable'
+        run: |
+          cargo clippy --locked --workspace --all-targets -- -D warnings
+          cargo clippy --locked --workspace --all-targets --all-features -- -D warnings
+      - name: Build the API documentation
+        if: matrix.toolchain == 'stable'
+        env:
+          RUSTDOCFLAGS: -D warnings
+        run: cargo doc --locked --workspace --exclude sysml-python --no-deps
+      - name: Package the public crates and build them from their archives
+        if: matrix.toolchain == 'stable'
+        run: |
+          cargo package --locked --workspace --exclude sysml-python
+          python scripts/check_crates.py
+          python .github/test_publish.py
+      - name: Save tested Rust packages
+        if: inputs.release && matrix.toolchain == 'stable'
+        uses: actions/upload-artifact@cf430e030ddbb5b0abf93d22962f4752f3646cd9 # v7.0.2
+        with:
+          name: crates
+          path: target/package/*.crate
+          if-no-files-found: error
+          retention-days: 7
+
+  compact:
+    name: Compact expression trees
+    runs-on: ubuntu-latest
+    timeout-minutes: 30
+    steps:
+      - uses: actions/checkout@3d3c42e5aac5ba805825da76410c181273ba90b1 # v7.0.1
+        with:
+          persist-credentials: false
+      - name: Install Rust
+        run: |
+          rustup toolchain install stable --profile minimal --no-self-update
+          rustup default stable
+      - name: Test the crates with compact expression trees
+        run: cargo test --locked --features sysml-rs-syntax/compact-expressions
+      - name: Parse SysML files with the CLI
+        # With one package selected, Cargo expects the dependency name from its manifest.
+        run: |
+          cargo run --locked -p sysml-rs-cli --features sysml-syntax/compact-expressions -- \
+            syntax sysml examples/catalog.sysml examples/drone.sysml
+
+  python:
+    name: Python ${{ matrix.python }} on ${{ matrix.os }}
+    runs-on: ${{ matrix.os }}
+    timeout-minutes: 60
+    strategy:
+      fail-fast: false
+      matrix:
+        os: [ubuntu-24.04, macos-15, windows-2025]
+        python: ["3.13", "3.14"]
+        # Ordinary CI samples one interpreter per non-Linux platform.
+        exclude: ${{ fromJSON(inputs.release && '[]' || '[{"os":"macos-15","python":"3.14"},{"os":"windows-2025","python":"3.13"}]') }}
+    steps:
+      - uses: actions/checkout@3d3c42e5aac5ba805825da76410c181273ba90b1 # v7.0.1
+        with:
+          persist-credentials: false
+      - uses: actions/setup-python@6d4fd22b20465ccc0f7354476588e8df7c9ca0e0 # v7.1.0
+        with:
+          python-version: ${{ matrix.python }}
+      - name: Install Rust
+        run: |
+          rustup toolchain install stable --profile minimal --no-self-update
+          rustup default stable
+      # Without symbolic links Git writes the link target as text, which has no examples to test.
+      - name: Copy the guides if the checkout has no symbolic links
+        if: runner.os == 'Windows'
+        run: |
+          test -L engine/GUIDE.md || cp docs/engine.md engine/GUIDE.md
+          test -L sysml/GUIDE.md || cp docs/packages.md sysml/GUIDE.md
+          cmp docs/engine.md engine/GUIDE.md
+          cmp docs/packages.md sysml/GUIDE.md
+      # The other job runs these tests on Linux.
+      - name: Test the Rust crates and the CLI on this platform
+        if: runner.os != 'Linux'
+        run: |
+          cargo test --locked
+          cargo run --locked -p sysml-rs-cli -- syntax sysml examples/catalog.sysml examples/drone.sysml
+      - name: Test the release helpers
+        run: python scripts/test_build_wheel.py
+      - name: Install the dependency notice generator
+        run: cargo install cargo-about --version 0.9.3 --features cli --locked
+      - name: Build the release wheel and check its contents
+        run: |
+          python -m pip install 'maturin>=1.10,<2'
+          python scripts/build_wheel.py --out dist
+      - name: Build and run the CLI archive
+        if: matrix.python == '3.13' && (runner.os == 'Linux' || inputs.release)
+        run: |
+          python scripts/build_cli.py --out dist
+          python -m zipfile -e dist/sysml-cli-*.zip target/release-cli
+          chmod +x target/release-cli/sysml-cli*
+          target/release-cli/sysml-cli syntax sysml examples/catalog.sysml examples/drone.sysml
+      - name: Check the release CLI and dependency notices
+        if: runner.os == 'Linux' && matrix.python == '3.13'
+        run: |
+          unzip -p dist/*.whl '*.dist-info/licenses/LICENSE-THIRD-PARTY' > target/wheel-notices
+          grep -F 'pyo3 v' target/wheel-notices
+          grep -F 'annotate-snippets v' target/release-cli/LICENSE-THIRD-PARTY
+          for file in target/wheel-notices target/release-cli/LICENSE-THIRD-PARTY; do
+            grep -F 'sha1_smol v' "$file"
+            grep -F 'Armin Ronacher' "$file"
+            grep -F 'Mozilla Foundation' "$file"
+          done
+          for file in LICENSE-MIT LICENSE-APACHE; do
+            cmp "$file" "target/release-cli/$file"
+          done
+          test -s target/release-cli/LICENSE-RUST.html
+      - name: Install the wheel and build a model
+        run: |
+          python -m pip install --no-index --no-deps --find-links dist sysml-rs
+          python -I examples/build_drone.py
+      # Both cache checks watch file reads with inotify, which only Linux has.
+      - name: Check that the CLI and wheel share libraries and project models
+        if: runner.os == 'Linux'
+        run: |
+          cargo build --locked -p sysml-rs-cli
+          python -I python/tests/shared_library.py target/debug/sysml-cli
+          python -I -B python/tests/model_cache.py target/debug/sysml-cli
+      - name: Build, check and install a wheel from the source archive
+        if: runner.os == 'Linux' && matrix.python == '3.13'
+        env:
+          # This checks that the archive is complete, so skip slow optimizations.
+          CARGO_PROFILE_RELEASE_LTO: "off"
+          CARGO_PROFILE_RELEASE_OPT_LEVEL: "0"
+          CARGO_PROFILE_RELEASE_CODEGEN_UNITS: "16"
+        run: |
+          maturin sdist --out target/sdist
+          tar -xzf target/sdist/*.tar.gz -C target/sdist
+          for entry in .github .gitattributes .gitignore AGENTS.md; do
+            test ! -e target/sdist/sysml_rs-*/"$entry"
+          done
+          python target/sdist/*/scripts/build_wheel.py --out target/sdist-wheel
+          # Both wheels must have the same files and the original license texts.
+          diff <(unzip -Z1 dist/*.whl | sort) <(unzip -Z1 target/sdist-wheel/*.whl | sort)
+          for file in LICENSE-MIT LICENSE-APACHE; do
+            unzip -p target/sdist-wheel/*.whl "*.dist-info/licenses/$file" | cmp - "$file"
+          done
+          for file in LICENSE-THIRD-PARTY LICENSE-RUST.html; do
+            test ! -e "$file"
+            test ! -e target/sdist/sysml_rs-*/"$file"
+            cmp <(unzip -p dist/*.whl "*.dist-info/licenses/$file") \
+                <(unzip -p target/sdist-wheel/*.whl "*.dist-info/licenses/$file")
+          done
+          python -m pip install --force-reinstall --no-index --no-deps target/sdist-wheel/*.whl
+          python -I examples/build_drone.py
+          cp target/sdist/*.tar.gz dist/
+      - name: Save tested Python distributions
+        if: inputs.release
+        uses: actions/upload-artifact@cf430e030ddbb5b0abf93d22962f4752f3646cd9 # v7.0.2
+        with:
+          name: python-${{ matrix.os }}-${{ matrix.python }}
+          path: |
+            dist/*.whl
+            dist/*.tar.gz
+          if-no-files-found: error
+          retention-days: 7
+      - name: Save tested CLI archive
+        if: inputs.release && matrix.python == '3.13'
+        uses: actions/upload-artifact@cf430e030ddbb5b0abf93d22962f4752f3646cd9 # v7.0.2
+        with:
+          name: cli-${{ matrix.os }}
+          path: dist/*.zip
+          if-no-files-found: error
+          retention-days: 7

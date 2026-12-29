@@ -1,0 +1,25 @@
+[workspace]
+members = ["syntax", "model", "semantics", "evaluation", "validation", "json", "engine", "sysml", "cli", "python"]
+default-members = ["syntax", "model", "semantics", "evaluation", "validation", "json", "engine", "sysml", "cli"]
+resolver = "2"
+
+[workspace.package]
+version = "0.1.0"
+edition = "2021"
+rust-version = "1.95"
+license = "MIT OR Apache-2.0"
+repository = "https://github.com/sbgaia/sysml-rs"
+keywords = ["sysml", "kerml", "mbse", "modeling"]
+
+[workspace.dependencies]
+sysml-syntax = { package = "sysml-rs-syntax", path = "syntax", version = "=0.1.0" }
+sysml-model = { package = "sysml-rs-model", path = "model", version = "=0.1.0" }
+sysml-semantics = { package = "sysml-rs-semantics", path = "semantics", version = "=0.1.0" }
+sysml-evaluation = { package = "sysml-rs-evaluation", path = "evaluation", version = "=0.1.0" }
+sysml-validation = { package = "sysml-rs-validation", path = "validation", version = "=0.1.0" }
+sysml-json = { package = "sysml-rs-json", path = "json", version = "=0.1.0" }
+sysml-engine = { package = "sysml-rs-engine", path = "engine", version = "=0.1.0" }
+
+[profile.release]
+lto = "thin"
+codegen-units = 1

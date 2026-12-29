@@ -1,0 +1,17 @@
+[package]
+name = "sysml-rs-syntax"
+description = "Lexers, parsers and syntax trees for SysML v2 and KerML"
+version.workspace = true
+edition.workspace = true
+rust-version.workspace = true
+license.workspace = true
+repository.workspace = true
+keywords.workspace = true
+categories = ["parser-implementations"]
+
+[lib]
+name = "sysml_syntax"
+
+[features]
+# Omit expression precedence nodes that only forward one child.
+compact-expressions = []

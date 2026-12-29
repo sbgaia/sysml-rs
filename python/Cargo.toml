@@ -1,0 +1,19 @@
+[package]
+name = "sysml-python"
+version.workspace = true
+edition.workspace = true
+rust-version.workspace = true
+license.workspace = true
+repository.workspace = true
+publish = false
+
+[dependencies]
+sysml-syntax.workspace = true
+sysml-engine.workspace = true
+pyo3 = { version = "=0.26.0", features = ["extension-module", "num-bigint"] }
+
+[lib]
+name = "_native"
+crate-type = ["cdylib"]
+test = false
+doctest = false

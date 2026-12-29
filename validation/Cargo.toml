@@ -1,0 +1,16 @@
+[package]
+name = "sysml-rs-validation"
+description = "Semantic checks and diagnostics for SysML v2 and KerML models"
+version.workspace = true
+edition.workspace = true
+rust-version.workspace = true
+license.workspace = true
+repository.workspace = true
+keywords.workspace = true
+
+[lib]
+name = "sysml_validation"
+
+[dependencies]
+sysml-semantics.workspace = true
+num-bigint = "0.4.8"

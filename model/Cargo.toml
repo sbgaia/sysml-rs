@@ -1,0 +1,13 @@
+[package]
+name = "sysml-rs-model"
+description = "Metaclasses, records and model storage for SysML v2 and KerML"
+version.workspace = true
+edition.workspace = true
+rust-version.workspace = true
+license.workspace = true
+repository.workspace = true
+keywords.workspace = true
+categories = ["data-structures"]
+
+[lib]
+name = "sysml_model"

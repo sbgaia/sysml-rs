@@ -1,0 +1,15 @@
+[package]
+name = "sysml-rs-evaluation"
+description = "Calculation, feature value and quantity queries for SysML v2 and KerML models"
+version.workspace = true
+edition.workspace = true
+rust-version.workspace = true
+license.workspace = true
+repository.workspace = true
+keywords.workspace = true
+
+[lib]
+name = "sysml_evaluation"
+
+[dependencies]
+sysml-semantics.workspace = true

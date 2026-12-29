@@ -1,0 +1,19 @@
+[package]
+name = "sysml-rs-json"
+description = "JSON interchange for SysML v2 and KerML models"
+version.workspace = true
+edition.workspace = true
+rust-version.workspace = true
+license.workspace = true
+repository.workspace = true
+keywords.workspace = true
+categories = ["encoding"]
+
+[lib]
+name = "sysml_json"
+
+[dependencies]
+sysml-semantics.workspace = true
+uuid = { version = "1.29.3", default-features = false }
+serde = "1.0"
+serde_json = { version = "1.0", features = ["raw_value"] }

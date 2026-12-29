@@ -1,0 +1,9 @@
+/target/
+/.venv/
+/dist/
+__pycache__/
+*.so
+*.whl
+# Staged only while maturin builds a release wheel.
+/LICENSE-THIRD-PARTY
+/LICENSE-RUST.html

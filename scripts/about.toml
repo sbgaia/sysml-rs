@@ -1,0 +1,12 @@
+accepted = ["MIT", "Apache-2.0", "BSD-3-Clause", "Unicode-3.0", "Apache-2.0 WITH LLVM-exception"]
+ignore-dev-dependencies = true
+ignore-build-dependencies = true
+max-depth = 1
+
+# The crate combines BSD and MIT notices in one file. Keep both, including the authors.
+[sha1_smol.clarify]
+license = "BSD-3-Clause"
+
+[[sha1_smol.clarify.files]]
+path = "LICENSE"
+checksum = "282a21b0710441c364025461a447362daf18f5798a7b72ae2f801a2aa536da51"

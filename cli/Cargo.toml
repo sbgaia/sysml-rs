@@ -1,0 +1,21 @@
+[package]
+name = "sysml-rs-cli"
+description = "Command-line tool to check, evaluate and convert SysML v2 and KerML models"
+version.workspace = true
+edition.workspace = true
+rust-version.workspace = true
+license.workspace = true
+repository.workspace = true
+keywords.workspace = true
+categories = ["command-line-utilities"]
+readme = "../README.md"
+
+[[bin]]
+name = "sysml-cli"
+path = "src/main.rs"
+
+[dependencies]
+annotate-snippets = "0.12.18"
+sysml-syntax.workspace = true
+sysml-engine.workspace = true
+serde_json = "1.0"

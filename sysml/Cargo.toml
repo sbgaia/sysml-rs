@@ -1,0 +1,32 @@
+[package]
+name = "sysml-rs"
+description = "Parse, check and edit SysML v2 and KerML models"
+version.workspace = true
+edition.workspace = true
+rust-version.workspace = true
+license.workspace = true
+repository.workspace = true
+keywords.workspace = true
+categories = ["parser-implementations"]
+readme = "../README.md"
+
+[lib]
+name = "sysml"
+
+[dependencies]
+sysml-json.workspace = true
+sysml-engine.workspace = true
+sysml-model.workspace = true
+sysml-syntax.workspace = true
+sysml-semantics.workspace = true
+sysml-validation.workspace = true
+sysml-evaluation.workspace = true
+
+# Cargo leaves these out of the package because they are outside this directory.
+[[example]]
+name = "rename"
+path = "../examples/rename.rs"
+
+[[example]]
+name = "frame_mass"
+path = "../examples/frame_mass.rs"

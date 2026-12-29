@@ -1,0 +1,47 @@
+[build-system]
+requires = ["maturin>=1.10,<2"]
+build-backend = "maturin"
+[project]
+name = "sysml-rs"
+version = "0.1.0"
+description = "Parse, check and edit SysML v2 and KerML models with Rust"
+readme = "python/README.md"
+# PyO3 0.26 supports CPython up to 3.14.
+requires-python = ">=3.13,<3.15"
+authors = [{ name = "Sebastiano Gaiardelli" }]
+keywords = ["sysml", "sysml-v2", "kerml", "mbse", "parser"]
+classifiers = [
+    "Development Status :: 3 - Alpha",
+    "Intended Audience :: Developers",
+    "Intended Audience :: Science/Research",
+    "Programming Language :: Python :: 3 :: Only",
+    "Programming Language :: Python :: 3.13",
+    "Programming Language :: Python :: 3.14",
+    "Programming Language :: Python :: Implementation :: CPython",
+    "Programming Language :: Rust",
+    "Topic :: Scientific/Engineering",
+    "Topic :: Software Development :: Libraries :: Python Modules",
+    "Typing :: Typed",
+]
+license = "MIT OR Apache-2.0"
+# Release builds also stage the dependency and Rust standard library notices.
+license-files = ["LICENSE-*"]
+[project.urls]
+Repository = "https://github.com/sbgaia/sysml-rs"
+Documentation = "https://github.com/sbgaia/sysml-rs/blob/main/README.md"
+Issues = "https://github.com/sbgaia/sysml-rs/issues"
+[tool.maturin]
+python-source = "python/python"
+manifest-path = "python/Cargo.toml"
+module-name = "sysml_rs._native"
+sdist-generator = "git"
+exclude = [
+    { path = ".github/**", format = "sdist" },
+    { path = ".gitattributes", format = "sdist" },
+    { path = ".gitignore", format = "sdist" },
+    { path = "AGENTS.md", format = "sdist" },
+]
+strip = true
+# The list of crates would contain the directories of the computer that builds.
+[tool.maturin.sbom]
+rust = false

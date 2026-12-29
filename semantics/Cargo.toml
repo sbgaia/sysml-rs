@@ -1,0 +1,21 @@
+[package]
+name = "sysml-rs-semantics"
+description = "Name binding, derived relationships and editing for SysML v2 and KerML models"
+version.workspace = true
+edition.workspace = true
+rust-version.workspace = true
+license.workspace = true
+repository.workspace = true
+keywords.workspace = true
+
+[lib]
+name = "sysml_semantics"
+
+[dependencies]
+sysml-model.workspace = true
+sysml-syntax.workspace = true
+sha1_smol = "1.0.1"
+uuid = { version = "1.29.3", default-features = false, features = ["v5"] }
+num-bigint = "0.4.8"
+num-integer = "0.1.47"
+num-traits = "0.2.19"
